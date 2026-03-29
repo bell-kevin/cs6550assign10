@@ -1,0 +1,194 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\setlist[itemize]{noitemsep,topsep=2pt}
+\title{Assignment 10: Concurrency Control}
+\author{Kevin Bell}
+\date{March 29, 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Question 1 (25): Tree Protocol}
+Using the tree in Figure 18.11 / slide 18.19 (with relevant parent relationships: $A\rightarrow B,C$, $B\rightarrow D,E,F$, $D\rightarrow G,H$, $E\rightarrow I$, $H\rightarrow J$), and tree protocol rules:
+\begin{enumerate}
+    \item first lock may be any item,
+    \item later locks must be on a child of a currently locked item,
+    \item unlock can happen at any time,
+    \item once unlocked, an item cannot be relocked by the same transaction.
+\end{enumerate}
+
+\subsection*{(a) Schedule with $T_1, T_2, T_3$}
+\textbf{$T_1$:} Lock(D), Lock(G), Lock(H), Unlock(D), Unlock(G), Unlock(H)
+\begin{itemize}
+    \item Valid: first lock on D is allowed.
+    \item Lock(G) and Lock(H) are valid because their parent D is locked when each lock is requested.
+    \item No relocking of unlocked items.
+\end{itemize}
+So $T_1$ follows tree protocol.
+
+\textbf{$T_2$:} Lock(E), Lock(I), Unlock(I), Unlock(E)
+\begin{itemize}
+    \item Valid: first lock on E is allowed.
+    \item Lock(I) is valid because parent E is locked.
+    \item No relocking.
+\end{itemize}
+So $T_2$ follows tree protocol.
+
+\textbf{$T_3$:} Lock(B), Lock(F), Lock(E), Lock(I), Unlock(B), Unlock(I), Lock(B), Unlock(B), Unlock(E), Unlock(F)
+\begin{itemize}
+    \item Lock(F), Lock(E) are valid while B is locked.
+    \item Lock(I) is valid while E is locked.
+    \item \textbf{Violation:} B is unlocked and then locked again later (Lock(B) after Unlock(B)), which violates rule 4.
+\end{itemize}
+So $T_3$ does \textbf{not} follow tree protocol.
+
+\textbf{Answer for schedule (a):} \textbf{No}, this schedule does not follow tree protocol because $T_3$ relocks B after unlocking it.
+
+\subsection*{(b) Schedule with $T_1, T_2$}
+\textbf{$T_1$:} Lock(A), Lock(B), Lock(G), Unlock(G), Unlock(B), Unlock(A)
+\begin{itemize}
+    \item Lock(B) after Lock(A) is valid (B is child of A).
+    \item \textbf{Violation:} Lock(G) is invalid because parent of G is D, not B, and D is not currently locked by $T_1$.
+\end{itemize}
+So $T_1$ does not follow tree protocol.
+
+\textbf{$T_2$:} Lock(E), Lock(I), Unlock(E), Unlock(I)
+\begin{itemize}
+    \item Lock(I) is valid while E is locked.
+    \item Unlock order is allowed in tree protocol.
+\end{itemize}
+So $T_2$ follows tree protocol.
+
+\textbf{Answer for schedule (b):} \textbf{No}, because $T_1$ attempts Lock(G) without holding G's parent (D).
+
+\section*{Question 2 (25): Deadlock and Minimum Rollbacks}
+Given:
+\begin{itemize}
+    \item $T_1$ holds A, B; requests C
+    \item $T_2$ holds C, D; requests E, F
+    \item $T_3$ holds E; requests A
+    \item $T_4$ holds F; requests G
+    \item $T_5$ holds G; requests D, E
+\end{itemize}
+
+Construct wait-for graph edges (requester $\rightarrow$ holder):
+\begin{itemize}
+    \item $T_1 \rightarrow T_2$ (needs C)
+    \item $T_2 \rightarrow T_3$ (needs E)
+    \item $T_2 \rightarrow T_4$ (needs F)
+    \item $T_3 \rightarrow T_1$ (needs A)
+    \item $T_4 \rightarrow T_5$ (needs G)
+    \item $T_5 \rightarrow T_2$ (needs D)
+    \item $T_5 \rightarrow T_3$ (needs E)
+\end{itemize}
+
+Cycles exist, e.g.:
+\begin{itemize}
+    \item $T_1 \rightarrow T_2 \rightarrow T_3 \rightarrow T_1$
+    \item $T_2 \rightarrow T_4 \rightarrow T_5 \rightarrow T_2$
+\end{itemize}
+Hence there is a \textbf{deadlock}.
+
+To break all cycles with minimum rollbacks, abort one transaction that intersects all cycles. Aborting \textbf{$T_2$} breaks both cycles above and removes all circular waits.
+
+\textbf{Answer:} Yes, there is deadlock. Roll back \textbf{one transaction} (minimum), e.g., \textbf{$T_2$}. After rollback of $T_2$, the wait-for graph is acyclic.
+
+\section*{Question 3 (25): Timestamp Ordering Protocol (TSO)}
+Given timestamps:
+\[ TS(T_1)=1,\; TS(T_2)=2,\; TS(T_3)=3 \]
+Initial values:
+\[ R\text{-}TS(A)=W\text{-}TS(A)=R\text{-}TS(B)=W\text{-}TS(B)=R\text{-}TS(C)=W\text{-}TS(C)=0 \]
+
+Schedule order from the table:
+\begin{enumerate}
+    \item $T_1$: READ(A)
+    \item $T_1$: WRITE(A)
+    \item $T_1$: READ(B)
+    \item $T_2$: READ(B)
+    \item $T_2$: READ(C)
+    \item $T_3$: READ(A)
+    \item $T_1$: WRITE(B)
+    \item $T_2$: WRITE(B)
+    \item $T_3$: READ(C)
+    \item $T_3$: WRITE(C)
+\end{enumerate}
+
+TSO checks and timestamp updates:
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.08\textwidth} >{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth}}
+\toprule
+Step & Operation & TSO decision & New timestamp values \\
+\midrule
+1 & $T_1$: R(A) & Allowed since $WTS(A)=0 \le 1$ & $RTS(A)=1$ \\
+2 & $T_1$: W(A) & Allowed since $RTS(A)=1 \le 1$ and $WTS(A)=0 \le 1$ & $WTS(A)=1$ \\
+3 & $T_1$: R(B) & Allowed since $WTS(B)=0 \le 1$ & $RTS(B)=1$ \\
+4 & $T_2$: R(B) & Allowed since $WTS(B)=0 \le 2$ & $RTS(B)=2$ \\
+5 & $T_2$: R(C) & Allowed since $WTS(C)=0 \le 2$ & $RTS(C)=2$ \\
+6 & $T_3$: R(A) & Allowed since $WTS(A)=1 \le 3$ & $RTS(A)=3$ \\
+7 & $T_1$: W(B) & \textbf{Rejected}: $RTS(B)=2 > TS(T_1)=1$ & $T_1$ aborts (no write) \\
+8 & $T_2$: W(B) & Allowed since $RTS(B)=2 \le 2$ and $WTS(B)=0 \le 2$ & $WTS(B)=2$ \\
+9 & $T_3$: R(C) & Allowed since $WTS(C)=0 \le 3$ & $RTS(C)=3$ \\
+10 & $T_3$: W(C) & Allowed since $RTS(C)=3 \le 3$ and $WTS(C)=0 \le 3$ & $WTS(C)=3$ \\
+\bottomrule
+\end{longtable}
+
+\textbf{Conclusion:} The schedule does \textbf{not} follow TSO as written, because operation 7 ($T_1$: WRITE(B)) must be rejected/aborted.
+
+\section*{Question 4 (25): Add Locks/Unlocks for 2PL and Serial Schedule}
+Original operation order:
+\begin{enumerate}
+    \item $T_1$: READ(A)
+    \item $T_1$: WRITE(A)
+    \item $T_2$: READ(B)
+    \item $T_2$: WRITE(B)
+    \item $T_2$: READ(C)
+    \item $T_2$: WRITE(C)
+    \item $T_1$: READ(B)
+    \item $T_1$: WRITE(B)
+    \item $T_3$: READ(C)
+    \item $T_3$: WRITE(C)
+\end{enumerate}
+
+Because each transaction writes each item it accesses, use exclusive locks.
+
+One valid 2PL locking version is:
+
+\textbf{$T_1$:}
+\begin{itemize}
+    \item Lock-X(A), READ(A), WRITE(A)
+    \item (no unlock yet; still in growing phase)
+    \item Lock-X(B), READ(B), WRITE(B)
+    \item Unlock(B), Unlock(A)
+\end{itemize}
+
+\textbf{$T_2$:}
+\begin{itemize}
+    \item Lock-X(B), READ(B), WRITE(B)
+    \item Lock-X(C), READ(C), WRITE(C)
+    \item Unlock(C), Unlock(B)
+\end{itemize}
+
+\textbf{$T_3$:}
+\begin{itemize}
+    \item Lock-X(C), READ(C), WRITE(C)
+    \item Unlock(C)
+\end{itemize}
+
+This satisfies 2PL for each transaction (all lock acquisitions occur before the first unlock in that transaction).
+
+Conflict order implied by this schedule:
+\begin{itemize}
+    \item On B: $T_2$'s write happens before $T_1$'s read/write $\Rightarrow T_2 \rightarrow T_1$
+    \item On C: $T_2$'s write happens before $T_3$'s read/write $\Rightarrow T_2 \rightarrow T_3$
+\end{itemize}
+So equivalent serial schedules must place $T_2$ before both $T_1$ and $T_3$.
+
+\textbf{A valid serial schedule:} \( T_2 \rightarrow T_1 \rightarrow T_3 \).
+(Also \(T_2 \rightarrow T_3 \rightarrow T_1\) is conflict-equivalent.)
+
+\end{document}
