@@ -157,26 +157,11 @@ Original operation order:
 Because each transaction writes each item it accesses, use exclusive locks.
 
 One valid 2PL locking version (basic 2PL, using only X-locks because each item is written) is:
-
-\textbf{$T_2$ first:}
-\begin{itemize}
-    \item Lock-X(B), READ(B), WRITE(B)
-    \item Lock-X(C), READ(C), WRITE(C)
-    \item Unlock(C), Unlock(B)
-\end{itemize}
-
-\textbf{$T_1$ next:}
-\begin{itemize}
-    \item Lock-X(A), READ(A), WRITE(A)
-    \item Lock-X(B), READ(B), WRITE(B)
-    \item Unlock(B), Unlock(A)
-\end{itemize}
-
-\textbf{$T_3$ last:}
-\begin{itemize}
-    \item Lock-X(C), READ(C), WRITE(C)
-    \item Unlock(C)
-\end{itemize}
+\begin{enumerate}
+    \item $T_2$: Lock-X(B), READ(B), WRITE(B), Lock-X(C), READ(C), WRITE(C), Unlock(C), Unlock(B)
+    \item $T_1$: Lock-X(A), READ(A), WRITE(A), Lock-X(B), READ(B), WRITE(B), Unlock(B), Unlock(A)
+    \item $T_3$: Lock-X(C), READ(C), WRITE(C), Unlock(C)
+\end{enumerate}
 
 Each transaction obeys 2PL because it acquires all its locks before its first unlock (growing phase then shrinking phase, no new lock after first unlock).
 
@@ -187,6 +172,7 @@ Conflict order implied by the given read/write order:
 \end{itemize}
 So equivalent serial schedules must place $T_2$ before both $T_1$ and $T_3$, while there is no direct conflict between $T_1$ and $T_3$.
 
-\textbf{Valid serial schedules:} \( T_2 \rightarrow T_1 \rightarrow T_3 \) or \(T_2 \rightarrow T_3 \rightarrow T_1\).
+\textbf{Serial schedule (one valid answer):} \( T_2 \rightarrow T_1 \rightarrow T_3 \).\\
+\textbf{Also valid:} \(T_2 \rightarrow T_3 \rightarrow T_1\).
 
 \end{document}
