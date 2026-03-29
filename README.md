@@ -144,6 +144,9 @@ READ(B)
 WRITE(B) 		
 		READ(C)
 		WRITE(C)
+
+
+![p](https://github.com/bell-kevin/cs6550assign10/blob/main/Screenshot%202026-03-29%20141937.png)
 📌 Additional Instructions
 Submission
 
