@@ -68,6 +68,8 @@ Question 1 (25 points):
 
 Consider Figure 18.11 of the book. Also available as part of db-book slide (slide 18.19).
 
+![p](https://github.com/bell-kevin/cs6550assign10/blob/main/Screenshot%202026-03-29%20143928.png)
+
 Consider the following three transactions in a schedule.
 
 T1: lock(D), Lock(G), Lock(H), Unlock(D), Unlock(G), Unlock(H)
