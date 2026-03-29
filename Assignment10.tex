@@ -156,39 +156,37 @@ Original operation order:
 
 Because each transaction writes each item it accesses, use exclusive locks.
 
-One valid 2PL locking version is:
+One valid 2PL locking version (basic 2PL, using only X-locks because each item is written) is:
 
-\textbf{$T_1$:}
-\begin{itemize}
-    \item Lock-X(A), READ(A), WRITE(A)
-    \item (no unlock yet; still in growing phase)
-    \item Lock-X(B), READ(B), WRITE(B)
-    \item Unlock(B), Unlock(A)
-\end{itemize}
-
-\textbf{$T_2$:}
+\textbf{$T_2$ first:}
 \begin{itemize}
     \item Lock-X(B), READ(B), WRITE(B)
     \item Lock-X(C), READ(C), WRITE(C)
     \item Unlock(C), Unlock(B)
 \end{itemize}
 
-\textbf{$T_3$:}
+\textbf{$T_1$ next:}
+\begin{itemize}
+    \item Lock-X(A), READ(A), WRITE(A)
+    \item Lock-X(B), READ(B), WRITE(B)
+    \item Unlock(B), Unlock(A)
+\end{itemize}
+
+\textbf{$T_3$ last:}
 \begin{itemize}
     \item Lock-X(C), READ(C), WRITE(C)
     \item Unlock(C)
 \end{itemize}
 
-This satisfies 2PL for each transaction (all lock acquisitions occur before the first unlock in that transaction).
+Each transaction obeys 2PL because it acquires all its locks before its first unlock (growing phase then shrinking phase, no new lock after first unlock).
 
-Conflict order implied by this schedule:
+Conflict order implied by the given read/write order:
 \begin{itemize}
     \item On B: $T_2$'s write happens before $T_1$'s read/write $\Rightarrow T_2 \rightarrow T_1$
     \item On C: $T_2$'s write happens before $T_3$'s read/write $\Rightarrow T_2 \rightarrow T_3$
 \end{itemize}
-So equivalent serial schedules must place $T_2$ before both $T_1$ and $T_3$.
+So equivalent serial schedules must place $T_2$ before both $T_1$ and $T_3$, while there is no direct conflict between $T_1$ and $T_3$.
 
-\textbf{A valid serial schedule:} \( T_2 \rightarrow T_1 \rightarrow T_3 \).
-(Also \(T_2 \rightarrow T_3 \rightarrow T_1\) is conflict-equivalent.)
+\textbf{Valid serial schedules:} \( T_2 \rightarrow T_1 \rightarrow T_3 \) or \(T_2 \rightarrow T_3 \rightarrow T_1\).
 
 \end{document}
